@@ -34,6 +34,19 @@ fontTools' `shareTables` again. `finish.py` and `run.py` now write 1.0 too. Not 
 the converter's two TrueType copies in `font-converter/fonts`, which are inside the
 released converter 1.0.0 exe and still say 1.600.
 
+**Version 1.1, not released yet** (2026-12-06, KMRP issue 122): every font has the
+letters of every code page a KOTOR edition uses, not Windows-1252 alone. That is 251 more
+characters: the Central European, Turkish and Baltic Latin letters (Windows-1250, 1254
+and 1257), Cyrillic (1251), Greek (1253), the capital sharp s ẞ, the spacing marks
+ˇ ˘ ˛ ˝ ˙, № and ―. Console, which had ASCII only, also gained Windows-1252's letters and
+signs. Every font now has 469 glyphs. How they were made is in section 2a. The 218
+(Console 96) glyphs that were there are unchanged: outlines, widths, hints and kerning
+pairs, compared program by program. `tools/set_version.py` set the version to 1.1
+("Version 1.100", "1.100;KMRP;...") in the 11 OTF files, the collection's 11 fonts and the
+converter's two TrueType copies in `font-converter/fonts`, which were made again from
+these files; every other table was compared unchanged. Section 1's sizes and hashes are
+the 1.1 files'.
+
 KMRP draws its game atlases from these files (`tools/build_hd_original_atlases.py`
 writes `assets/hd-original-fonts`), and the KOTOR Modern Gamesave Editor sets its window in them.
 
@@ -46,20 +59,28 @@ sets as it does in KOTOR. `KMRP-OriginalHD.ttc` holds the same 11 with TrueType 
 (the cubic curves made quadratic within half a unit, `tools/collection.py`) and
 ttfautohint's hints: one file that installs all 11 fonts.
 
+Three advances are not the game's, since 1.1 (2026-12-06): in Dialogue, `]` is as wide as
+`[` (316), `‹` as `›` (316) and `‘` as `’` (211). The game's fnt_d16x16 and fnt_d10x10b
+give those three 32 px cells, the mark at the left and the rest empty (fnt_d16x16b, the
+same letters, gives them 6, 5 and 4 px), so until then the face had 1684 there and a wide
+gap after each. A slip in the game's atlas, not a design: an opening quote set like that
+stands apart from its word. Only the advances changed (the outlines, hints and kerning are
+the same); in the collection only Dialogue's `hmtx` and `hhea` tables.
+
 | File | Bytes | Units per em | Glyphs | SHA-256 |
 | --- | ---: | ---: | ---: | --- |
-| `KMRP-OriginalHD-Console.otf` | 16,068 | 1000 | 96 | `fd3d78a32bbecfd252c8936082d2469e852cba3334e7b361aa8994d571f2feee` |
-| `KMRP-OriginalHD-Credits.otf` | 45,380 | 1000 | 218 | `d7a7cedd038286e8838445df1d657867e51372ec1a5b82659364be69c46160ad` |
-| `KMRP-OriginalHD-CreditsBold.otf` | 45,420 | 1000 | 218 | `cc396509a0123e36031ae8aeb844d6f7d61e8f9a09c86047449a011bf5029954` |
-| `KMRP-OriginalHD-Descriptions.otf` | 45,456 | 1000 | 218 | `1abf6e72534180d7ae9200c1d6abf441b4c31269efb2895c9d75bf68c2719a58` |
-| `KMRP-OriginalHD-Dialogue.otf` | 45,384 | 1000 | 218 | `e267b4693563156559a4b9ff58fea2ea292aaf72bdebd65368117bd13cb6849d` |
-| `KMRP-OriginalHD-Light.otf` | 38,028 | 1000 | 218 | `1a0dd3455d6831e42288e7c530e907d2863488ef173d1f9bd265432dbf6becf5` |
-| `KMRP-OriginalHD-Menu.otf` | 40,244 | 1000 | 218 | `541880c0f8e3cfe3ca517096562d4c3bc49615b3a3e2cc1d39fbe59ed524f6b6` |
-| `KMRP-OriginalHD-MenuLarge.otf` | 41,428 | 1000 | 218 | `1743791616d76c8bafc86035218e2baf286eadb789c57020be2de736060b596a` |
-| `KMRP-OriginalHD-MenuMedium.otf` | 40,452 | 1000 | 218 | `f2c70ea7b6cb4e58caf49affa9cee3a3463bbd499474edb964287caa767f11b6` |
-| `KMRP-OriginalHD-MenuSmall.otf` | 38,500 | 1000 | 218 | `867c8552f50e895d90836f22d7988969c0e171c7dffc8b6458d526d7c6de9e6a` |
-| `KMRP-OriginalHD-MenuSmallB.otf` | 40,188 | 1000 | 218 | `da1466f65a0ac04fff03b537633f7427cda944b2b4ea285480af36bfe0b5f75b` |
-| `KMRP-OriginalHD.ttc` | 651,560 | 1000 | 11 fonts | `c318758ebb70bbff438a32213b7caed6bacb84764641acd49192ec6a73f42086` |
+| `KMRP-OriginalHD-Console.otf` | 62,804 | 1000 | 469 | `2df73ee9c6b8d9b40ac8b6caf30a2af82047aa9daf4ac6bfa22a049be933a2e9` |
+| `KMRP-OriginalHD-Credits.otf` | 125,196 | 1000 | 469 | `8862f737d2105cf876334b13ec4625886e1e19681158eaeef3084c36b1d6a418` |
+| `KMRP-OriginalHD-CreditsBold.otf` | 125,224 | 1000 | 469 | `b158c5688ce605a179880ea59d7665c05c31f7f810e17421d85e7b1cfcdd146b` |
+| `KMRP-OriginalHD-Descriptions.otf` | 125,324 | 1000 | 469 | `d56243e4ef667441be83ed3bf283b80bf10e4bc359e8c0d492aabb413ef6686d` |
+| `KMRP-OriginalHD-Dialogue.otf` | 125,224 | 1000 | 469 | `3be9a204d55474aeed00a3f19739aca3b210f59214915ef6d72a3b2af92ae262` |
+| `KMRP-OriginalHD-Light.otf` | 113,228 | 1000 | 469 | `9b6147eb692a017cf4fe4cdc27b329de9f81e57ef31bb978b399f8ff12477878` |
+| `KMRP-OriginalHD-Menu.otf` | 111,144 | 1000 | 469 | `cd050d96e082419ccea58949099565ba56d1dfb855a1e521404ae043bf014f68` |
+| `KMRP-OriginalHD-MenuLarge.otf` | 109,164 | 1000 | 469 | `644daa8abfc315c8d2d59ae75fc271f1defd2a0361d6eda8e283abf3a4576ecd` |
+| `KMRP-OriginalHD-MenuMedium.otf` | 111,256 | 1000 | 469 | `f0e2fdb5c919fc8cd56ca15fb1844fdf161972977607c6cb793c7ff0532eed70` |
+| `KMRP-OriginalHD-MenuSmall.otf` | 110,264 | 1000 | 469 | `3d7ad3e81088a9321c5a05d1fd19d649935d0bfe30fea2faabfcf6cf9dd6b706` |
+| `KMRP-OriginalHD-MenuSmallB.otf` | 111,308 | 1000 | 469 | `5b547d4ef0a0d53bafb1508a8eca77bc18f0944e06b7f7f11742e49bd3882333` |
+| `KMRP-OriginalHD.ttc` | 1,829,352 | 1000 | 11 fonts | `bb18901313cec1164c1827fd41b7a17868cee8fe2813339a6f345701ec53e9d2` |
 
 Which file is which game font:
 
@@ -87,7 +108,7 @@ Built to the OpenType recommendations for CFF fonts ([Microsoft](https://learn.m
 | Outlines | outer contours counter-clockwise (PostScript), overlaps removed (skia-pathops), points on whole units |
 | Glyph names | production names from the Adobe Glyph List (`A`, `eacute`), `.notdef` a visible box |
 | Names | Windows records only; PostScript name (ID 6) as the CFF's font name; licence (IDs 0, 13, 14), designer, vendor URL |
-| OS/2 | version 4, Regular, USE_TYPO_METRICS, `fsType` 0 (no embedding restriction), Unicode and code page ranges (Windows-1252), Console declared monospaced |
+| OS/2 | version 4, Regular, USE_TYPO_METRICS, `fsType` 0 (no embedding restriction), Unicode and code page ranges (Windows-1252, 1250, 1251, 1253, 1254 and 1257), Console declared monospaced |
 | Vertical metrics | hhea = typo; win ascent and descent at least the font's highest and lowest points (Windows clips beyond them) |
 | Hints | OTF: Adobe `otfautohint` 3.0.0, alignment zones and stem widths measured from each font's own H, x, O, o, p and q; TTF: ttfautohint, the whole-pixel flag set |
 | Size | outlines subroutinised (`cffsubr`); the collection shares the tables that are the same |
@@ -121,6 +142,32 @@ else was opened: not the old OTFs' outlines, not any other foundry's font.
 `run.py` redraws all 11 and writes `build/fonts/redrawn`; `finish.py` writes `otf/`;
 `collection.py` writes `KMRP-OriginalHD.ttc`; `check.py` compares the fonts with the
 atlases (another set with `KMRP_ATLASES`); `sheet2.py` draws comparison sheets.
+
+## 2a. The letters added after 1.0 (2026-12-06)
+
+The letters beyond Windows-1252 (section 1) take the same two steps as the others: an HD
+cell drawn by the builder that drew KMRP's atlases, then the redraw of section 2. The
+builder is `build_hd_atlases.py`, KMRP's own, brought back here. It still makes 87547b0's
+34 atlas files byte for byte.
+
+| Step | What it does | Code (`tools/`) |
+| --- | --- | --- |
+| Target | Every character of Windows-1250, 1251, 1253, 1254 and 1257 not in 1252, and ẞ | `codepages.py` |
+| Faces | Helvetica Bold and Helvetica have every letter (ẞ from Arimo Medium, as € was). Bank Gothic Medium has no Cyrillic or Greek and few of the accented letters. Its accented letters are made by Bitstream's own rule from its letters and marks (`compose_face.py`). Its Cyrillic and Greek are designed from its own strokes: letters shaped like Latin ones are those letters, and the rest are built from its stems, bars and bowls (И a mirrored N, Ж and Ш from its stems, Ω cut from its O) | `compose_face.py`, `design_bankgothic.py` |
+| Cell | Each letter is drawn with its base letter's fitted face, width factor, weight and small-capital pen, on its base letter's cell. A letter with no Latin twin (Ж, λ) is as wide as the face draws it. A cell grows only by a mark that reaches past its letter | `build_hd_atlases.py` (`extra`) |
+| Console | Drawn on the original's 8 by 16 grid in its own strokes, as its ASCII letters are (KMRP `tools/hud_font_international.py`, beside `hud_font_geometry.py`) | `build_hd_atlases.py` |
+| Redraw | Section 2's measure and redraw, at 1000 units to the cell's height. Specks under an atlas pixel where two strokes meet are dropped | `draw_new_letters.py` |
+| Added | Into the finished files without finishing them again. Each new glyph is rounded to whole units, with its overlaps removed, hinted by `otfautohint -g` in the font's own zones, and kerned with its base letter's class. Then it is checked that no old glyph program, width or kerning pair changed | `draw_new_letters.py`, `kern.py` |
+| Proof | One sheet per font: each script, then sample lines in each language | `proof_new_letters.py` |
+
+`draw_new_letters.py --check` draws 18 letters the fonts already had (Á, Š, Å, Ç and
+others) the new way and compares them with the fonts' own: about one unit apart.
+
+The collection was made again from these files. Every old glyph's TrueType outline and
+width is the same. ttfautohint measures each font's zones again with the new scripts in
+it, so the hint programs differ. Rendered hinted by FreeType at 11 to 24 px, ten fonts
+draw every old character as before, pixel for pixel. In MenuMedium the parts below the
+baseline ($ , ; @ Q Ç ç ƒ { } and others) fall one pixel differently at 15 and 21 px.
 
 ## 3. Measured
 
@@ -170,7 +217,10 @@ underscore vanished at 16 px in the TrueType collection; it is now a bar.
 
 ## 4. Limits
 
-- Windows-1252 only, as the game's fonts (218 glyphs; Console 96).
+- The code pages KOTOR's editions use: Windows-1250, 1251, 1252, 1253, 1254 and 1257, and
+  ẞ (469 glyphs each). Version 1.0 had Windows-1252 only (218 glyphs; Console 96). KMRP's
+  game atlases still hold Windows-1252's 256 slots (Console 128) until KMRP draws an atlas
+  for each code page.
 - Kerning only where a program applies it (GPOS: Slint, browsers, Word, HarfBuzz and
   DirectWrite do; GDI and GDI+ do not, so the Font Converter's window sets text without
   it). The game has none and its atlases are drawn glyph by glyph, so they are unchanged

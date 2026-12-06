@@ -14,9 +14,11 @@ sys.path.insert(0, str(REPO / "tools"))
 from kmrp_checkout import kmrp_root  # noqa: E402
 ROOT = kmrp_root()                               # the KMRP checkout (since 2026-11-08 beside this repository)
 sys.path.insert(0, str(ROOT / "tools"))
-from build_font_from_ttf import slot_character  # noqa: E402
-from build_hd_original_fonts import SCALE, Stock  # noqa: E402
-from build_hd_original_otf import read_txi  # noqa: E402
+# KMRP deleted build_font_from_ttf, build_hd_original_fonts and build_hd_original_otf on
+# 2026-12-06 (8f03248); what this file took from them is in build_hd_atlases.py (the first
+# two, restored here) and KMRP's build_hd_original_atlases.py (read_txi, the same code).
+from build_hd_original_atlases import read_txi  # noqa: E402
+from build_hd_atlases import SCALE, Stock, slot_character  # noqa: E402
 
 ATLASES = Path(os.environ.get("KMRP_ATLASES", ROOT / "assets/hd-original-fonts"))   # another set to compare with
 ORIGINALS = ROOT / "build/native-runtime/original-fonts"

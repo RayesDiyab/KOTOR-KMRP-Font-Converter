@@ -3,7 +3,8 @@
 // The rules are KMRP's tools/build_font_from_ttf.py's, measured from the game's own atlases;
 // read that file's notes before changing any of them:
 //
-//   * A slot is a byte of the game's text in Windows-1252. Control codes and the five bytes
+//   * A slot is a byte of the game's text in its code page: Windows-1252, or the one the
+//     game's dialog.tlk is in (codepage.rs, since 2026-12-06). Control codes and the bytes
 //     the code page leaves undefined are blank.
 //   * The engine draws one texel per pixel; `texturewidth * 100` is the atlas's width.
 //   * A glyph's cell is its advance and nothing outside it is drawn, so a glyph whose ink
@@ -30,6 +31,7 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
+use crate::codepage;
 use crate::font::{Contours, FontError, LoadedFace, P};
 
 /// One of the game's fonts as KMRP's HD Original draws it.
@@ -39,6 +41,9 @@ pub struct Reference {
     pub atlas_width: i32,
     pub header: Vec<String>,
     pub widths: Vec<i32>,
+    /// Each slot's width in the HD Original font's TXI for another code page (KMRP's
+    /// assets/hd-original-fonts/cpNNNN, since 2026-12-06): the code page and the widths.
+    pub page_widths: Vec<(u16, Vec<i32>)>,
     /// The original game's own font of this name (data/originals.txt, since 2026-11-09):
     /// its atlas width and its TXI header as written; 0 and empty where not known.
     pub original_atlas: i32,
@@ -83,6 +88,11 @@ impl Reference {
         0.0
     }
 
+    /// The widths a slot keeps when the face has no letter for it, in code page `page`.
+    pub fn widths_in(&self, page: u16) -> &[i32] {
+        self.page_widths.iter().find(|(p, _)| *p == page).map(|(_, w)| w.as_slice()).unwrap_or(&self.widths)
+    }
+
     pub fn num_chars(&self) -> usize {
         self.field("numchars") as usize
     }
@@ -108,6 +118,13 @@ impl Reference {
             } else if let Some(rest) = line.strip_prefix("  widths ") {
                 if let Some(c) = current.as_mut() {
                     c.widths = rest.split(' ').filter_map(|s| s.parse().ok()).collect();
+                }
+            } else if let Some(rest) = line.strip_prefix("  pagewidths ") {
+                if let Some(c) = current.as_mut() {
+                    let mut parts = rest.split(' ');
+                    if let Some(page) = parts.next().and_then(|s| s.parse().ok()) {
+                        c.page_widths.push((page, parts.filter_map(|s| s.parse().ok()).collect()));
+                    }
                 }
             } else if line.starts_with("  ") {
                 if let Some(c) = current.as_mut() {
@@ -155,22 +172,12 @@ fn roundf(v: f32) -> f32 {
     round(v as f64) as f32
 }
 
-// Windows-1252's 0x80 to 0x9F; the rest of its bytes are their own code points.
-const CP1252_HIGH: [u32; 32] = [
-    0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017D, 0,
-    0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
-];
-
-/// The character slot `index` holds, or None for a blank one.
-pub fn slot_character(index: usize) -> Option<u32> {
+/// The character slot `index` holds in code page `page`, or None for a blank one.
+pub fn slot_character(index: usize, page: u16) -> Option<u32> {
     if index < 0x20 || index == 0x7F || index > 0xFF {
         return None;
     }
-    if (0x80..0xA0).contains(&index) {
-        let c = CP1252_HIGH[index - 0x80];
-        return if c == 0 { None } else { Some(c) };
-    }
-    Some(index as u32)
+    codepage::character(page, index)
 }
 
 /// The glyph a face draws in a slot: its own, a space for a missing no-break space, a hyphen
@@ -192,10 +199,10 @@ pub fn missing_basic_latin(face: &LoadedFace) -> String {
     ('A'..='Z').chain('a'..='z').filter(|&c| face.glyph(c as u32) == 0).collect()
 }
 
-/// The letters of the game's text the face has no glyph for.
-pub fn missing(face: &LoadedFace) -> Vec<char> {
+/// The letters of the game's text, in code page `page`, the face has no glyph for.
+pub fn missing(face: &LoadedFace, page: u16) -> Vec<char> {
     (0x20..0x100)
-        .filter_map(slot_character)
+        .filter_map(|i| slot_character(i, page))
         .filter(|&c| slot_glyph(face, c) == 0)
         .filter_map(char::from_u32)
         .collect()
@@ -203,12 +210,16 @@ pub fn missing(face: &LoadedFace) -> Vec<char> {
 
 /// What the glyph box holds, in design units above and below the baseline: the face's
 /// ascent and descent, or more where a letter of the game's text reaches further (a caron
-/// over a capital often does), so no letter is cut off.
-pub fn glyph_box(face: &LoadedFace) -> (f32, f32) {
-    *face.box_cache.get_or_init(|| {
+/// over a capital often does), so no letter is cut off. The letters of code page `page`.
+pub fn glyph_box(face: &LoadedFace, page: u16) -> (f32, f32) {
+    let mut cache = face.box_cache.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&(_, b)) = cache.iter().find(|(p, _)| *p == page) {
+        return b;
+    }
+    let found = {
         let (mut up, mut down) = (face.ascent as f32, face.descent as f32);
         for i in 0x20..0x100 {
-            let Some(c) = slot_character(i) else { continue };
+            let Some(c) = slot_character(i, page) else { continue };
             let glyph = slot_glyph(face, c);
             if glyph == 0 {
                 continue;
@@ -221,7 +232,9 @@ pub fn glyph_box(face: &LoadedFace) -> (f32, f32) {
             }
         }
         (up, down)
-    })
+    };
+    cache.push((page, found));
+    found
 }
 
 /// Fonts the game draws with a black ring round every letter, and its width at the atlas's
@@ -310,8 +323,9 @@ fn hinted_ink(contours: &Contours) -> Option<Ink> {
     Some(Ink { coverage, left, top, right, bottom })
 }
 
-/// The atlas and TXI for one font, written into `folder`.
-pub fn write(face: &LoadedFace, reference: &Reference, folder: &Path, target: Target) -> Result<(), FontError> {
+/// The atlas and TXI for one font, written into `folder`, its slots the letters of code page
+/// `page` (codepage.rs).
+pub fn write(face: &LoadedFace, reference: &Reference, folder: &Path, target: Target, page: u16) -> Result<(), FontError> {
     let original = target == Target::Original;
     let divisor = if original { ORIGINAL_DIVISOR } else { 1 };
     // For the original game, its own font's header where data/originals.txt has it (the
@@ -334,7 +348,7 @@ pub fn write(face: &LoadedFace, reference: &Reference, folder: &Path, target: Ta
     // full size and its cell made 2 ring widths wider, and the ring cut at the box's top
     // and bottom.
     let inset = if ring.is_some() { ring_width.ceil() } else { 0.0 };
-    let (top, bottom) = glyph_box(face);
+    let (top, bottom) = glyph_box(face, page);
     // The plain letter's scale, which gives the advances...
     let scale = height as f32 / (top + bottom).max(1.0);
     // ...and the scale the letter is drawn at, inside its ring.
@@ -352,7 +366,7 @@ pub fn write(face: &LoadedFace, reference: &Reference, folder: &Path, target: Ta
     let mut hinter = if original { face.hinter(em) } else { None };
     let mut i = 0;
     while i < count {
-        let glyph = slot_character(i).map(|c| slot_glyph(face, c)).unwrap_or(0);
+        let glyph = slot_character(i, page).map(|c| slot_glyph(face, c)).unwrap_or(0);
         let mut advance = 0;
         if glyph != 0 {
             // The original game's letters a little wider and fuller than the outline (section
@@ -402,7 +416,7 @@ pub fn write(face: &LoadedFace, reference: &Reference, folder: &Path, target: Ta
             }
         }
         if advance <= 0 {
-            advance = 1.max(match reference.widths.get(i) {
+            advance = 1.max(match reference.widths_in(page).get(i) {
                 Some(&w) => round(w as f64 / divisor as f64) as i32,
                 None => height / 3,
             });
@@ -704,9 +718,10 @@ pub struct LineImage {
 }
 
 /// A line of text in the face: the glyph box `box_height` pixels high, the face's ascent and
-/// descent fitted into it as the atlases are, in `colour` over its black ring, if any.
-pub fn line(face: &LoadedFace, text: &str, box_height: f32, colour: [u8; 3], ring_radius: f32) -> LineImage {
-    let (top, bottom) = glyph_box(face);
+/// descent fitted into it as the atlases are (for the letters of code page `page`), in
+/// `colour` over its black ring, if any.
+pub fn line(face: &LoadedFace, page: u16, text: &str, box_height: f32, colour: [u8; 3], ring_radius: f32) -> LineImage {
+    let (top, bottom) = glyph_box(face, page);
     // With a ring, the letter drawn inside it, as the atlas has it (write).
     let inset = if ring_radius > 0.0 { ring_radius.ceil() } else { 0.0 };
     let scale = (box_height - 2.0 * inset).max(1.0) / (top + bottom).max(1.0);
@@ -871,11 +886,25 @@ mod tests {
 
     #[test]
     fn slots() {
-        assert_eq!(slot_character(0x41), Some(0x41));
-        assert_eq!(slot_character(0x80), Some(0x20AC));
-        assert_eq!(slot_character(0x81), None);
-        assert_eq!(slot_character(0x7F), None);
-        assert_eq!(slot_character(0x9F), Some(0x0178));
+        assert_eq!(slot_character(0x41, 1252), Some(0x41));
+        assert_eq!(slot_character(0x80, 1252), Some(0x20AC));
+        assert_eq!(slot_character(0x81, 1252), None);
+        assert_eq!(slot_character(0x7F, 1252), None);
+        assert_eq!(slot_character(0x1F, 1251), None);
+        assert_eq!(slot_character(0x9F, 1252), Some(0x0178));
+        assert_eq!(slot_character(0x92, 1252), Some(0x2019));
+        assert_eq!(slot_character(0xFF, 1251), Some(0x044F));
+        assert_eq!(slot_character(0xD2, 1253), None);
+    }
+
+    #[test]
+    fn page_widths_read() {
+        let r = Reference::parse("font x 1024\n  numchars 256\n  widths 1 2 3\n  pagewidths 1251 4 5 6\n");
+        let x = &r["x"];
+        assert_eq!(x.header, vec!["numchars 256".to_string()]);
+        assert_eq!(x.widths_in(1252), &[1, 2, 3]);
+        assert_eq!(x.widths_in(1251), &[4, 5, 6]);
+        assert_eq!(x.widths_in(1250), &[1, 2, 3]);
     }
 
     #[test]

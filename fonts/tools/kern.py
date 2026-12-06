@@ -23,7 +23,9 @@ loose and was drawn in alike) and the median pair of each kind (pulled up by the
 slanted letters, so the small a stayed loose beside straight ones: "G a m" in Gamesave).
 
 Every letter a to z and A to Z kerns as a class with its accented forms (A with Agrave,
-Aacute, ...), measured on the plain letter.
+Aacute, ...), measured on the plain letter. A Cyrillic or Greek letter of a Latin letter's
+shape (codepages.TWIN: А, Ο, ...) is in that letter's class; the other Cyrillic and Greek
+letters are classes of their own, measured the same way (2026-12-06).
 
 Console is left without: it is monospaced (the HUD's numbers keep their columns).
 
@@ -39,6 +41,9 @@ from pathlib import Path
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from codepages import TWIN  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OTF = HERE.parent / "otf"
@@ -122,9 +127,10 @@ def kern_font(path: Path):
     classes = {}
     for code, name in cmap.items():
         base = unicodedata.normalize("NFD", chr(code))[0]
-        if base.isascii() and base.isalpha() and ord(base) in cmap:
+        base = TWIN.get(base, base) if ord(TWIN.get(base, base)) in cmap else base
+        if base.isalpha() and ord(base) in cmap and (base.isascii() or "\u0370" <= base < "\u0530"):
             classes.setdefault(base, set()).add(name)
-    letters = sorted(classes)
+    letters = sorted(classes)          # A to Z, a to z, then Greek, then Cyrillic
     prof = {ch: profile(font, cmap[ord(ch)])[0] for ch in letters}
     adv = {ch: hmtx[cmap[ord(ch)]][0] for ch in letters}
 
@@ -150,12 +156,12 @@ def kern_font(path: Path):
                 pairs.append((a, b, k))
 
     fea = ["languagesystem DFLT dflt;", "languagesystem latn dflt;"]
+    cls = lambda ch: f"@k_{'u' if ch.isupper() else 'l'}{ch if ch.isascii() else f'{ord(ch):04X}'}"
     for ch in letters:
-        fea.append(f"@k_{'u' if ch.isupper() else 'l'}{ch} = [{' '.join(sorted(classes[ch]))}];")
+        fea.append(f"{cls(ch)} = [{' '.join(sorted(classes[ch]))}];")
     fea.append("feature kern {")
     for a, b, k in pairs:
-        ca = f"@k_{'u' if a.isupper() else 'l'}{a}"
-        cb = f"@k_{'u' if b.isupper() else 'l'}{b}"
+        ca, cb = cls(a), cls(b)
         fea.append(f"    pos {ca} {cb} {k};")
     fea.append("} kern;")
     for t in ("GPOS", "GDEF"):

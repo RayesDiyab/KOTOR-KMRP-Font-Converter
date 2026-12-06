@@ -12,6 +12,7 @@
 
 mod app;
 mod atlas;
+mod codepage;
 mod conversion;
 mod font;
 mod places;
@@ -55,6 +56,8 @@ pub struct FontArg {
 ///   --pick key=path       open the picker for a tile (one argument, quoted)
 ///   --out=folder          write to this folder (not remembered)
 ///   --version=kmrp|original   make the fonts for this version (not remembered)
+///   --codepage=NNNN       the letters of this code page (1250, 1251, 1252, 1253, 1254 or
+///                         1257), not the one the game's dialog.tlk is in (not remembered)
 ///   --textsize=small|medium|large, --theme=dark|light   the look (not remembered)
 ///   --convert             convert as soon as the window shows
 ///   --exit                with --convert: no window; convert, then exit 0 or 1
@@ -67,6 +70,7 @@ pub struct Args {
     pub text_size: Option<usize>,
     pub light: Option<bool>,
     pub version: Option<Target>,
+    pub code_page: Option<u16>,
     pub size: Option<(u32, u32)>,
     pub convert: bool,
     pub exit: bool,
@@ -85,6 +89,8 @@ impl Args {
                 a.text_size = places::TEXT_SIZES.iter().position(|s| *s == v).or(a.text_size);
             } else if arg == "--theme=light" || arg == "--theme=dark" {
                 a.light = Some(arg == "--theme=light");
+            } else if let Some(v) = arg.strip_prefix("--codepage=") {
+                a.code_page = v.parse().ok().filter(|p| codepage::numbers().contains(p));
             } else if arg == "--version=kmrp" {
                 a.version = Some(Target::Kmrp);
             } else if arg == "--version=original" {
@@ -138,6 +144,9 @@ fn headless(args: Args) -> i32 {
     let references = Arc::new(atlas::references(REFERENCES, ORIGINALS));
     let mut tiles = tiles::all(EXAMPLES);
     let message = |title: &str, body: &str| eprintln!("{title}: {body}");
+    let output = args.out.clone().unwrap_or_else(|| places::saved_folder().unwrap_or_else(places::default_folder));
+    let target = args.version.unwrap_or_else(|| places::load_target(&output));
+    let code_page = args.code_page.unwrap_or_else(|| codepage::of_game(&output));
     for spec in &args.fonts {
         let Some(tile) = tiles.iter_mut().find(|t| t.def.key == spec.key) else { continue };
         if spec.pick && !font::accepted(&spec.path) {
@@ -152,7 +161,7 @@ fn headless(args: Args) -> i32 {
             }
         };
         let choice = faces.iter().find(|f| spec.face.as_ref().is_none_or(|n| &f.name == n)).unwrap_or(&faces[0]).clone();
-        match app::checked_face(&choice) {
+        match app::checked_face(&choice, code_page) {
             Ok((face, missing)) => {
                 tile.state = tiles::TileState { choice: Some(choice), face: Some(face), file_faces: Some(faces), missing, converted: false };
             }
@@ -163,11 +172,10 @@ fn headless(args: Args) -> i32 {
     if chosen.is_empty() {
         return 1;
     }
-    let output = args.out.clone().unwrap_or_else(|| places::saved_folder().unwrap_or_else(places::default_folder));
-    let target = args.version.unwrap_or_else(|| places::load_target(&output));
     let mut job = conversion::Conversion {
         folder: output,
         target,
+        code_page,
         references,
         work: chosen
             .iter()

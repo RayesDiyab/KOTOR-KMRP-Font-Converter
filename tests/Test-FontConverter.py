@@ -303,6 +303,41 @@ def close_while_converting(spec):
         print("ok    close while converting: " + ("stopped, nothing written" if not left else "finished before the close arrived; the whole set, no part"))
 
 
+def code_pages():
+    """The letters of the game's code page (KMRP issue 122, 2026-12-06): fonts written into
+    the Override folder of a game whose dialog.tlk is Russian, in Windows-1251, hold its
+    letters in their places. Byte 0x98 is a small tilde in Windows-1252 and no character in
+    Windows-1251, so it is inked in one and blank in the other; 0xFF is ÿ or я, inked in both.
+    --codepage=1252 makes the Windows-1252 letters whatever the game."""
+    from PIL import Image
+    text = "Где корабль? Мы должны спешить, пока ситхи нас не нашли. Рыцари джедаев слабы, но они не сдадутся."
+    body = (text.encode("cp1251") + b"\0") * 20
+    tlk = b"TLK V3.0" + (0).to_bytes(4, "little") + (1).to_bytes(4, "little") + (60).to_bytes(4, "little") + b"\0" * 40 + body
+    game = WORK / "russian-game"
+    shutil.rmtree(game, ignore_errors=True)
+    folder = game / "Override"
+    game.mkdir(parents=True)
+    (game / "dialog.tlk").write_bytes(tlk)
+    for args, page in (([], 1251), (["--codepage=1252"], 1252)):
+        label = f"a Russian game's fonts ({' '.join(args) or 'read from its dialog.tlk'})"
+        code = run(folder, ["--version=kmrp", f"dialogue={SOURCE}"] + args)
+        if not check(code == 0, f"{label}: exit {code}"):
+            continue
+        head, cells, _ = txi(folder / "fnt_d16x16.txi")
+        img = Image.open(folder / "fnt_d16x16.tga")
+        w = img.size[0]
+
+        def ink(slot):
+            x0, y0, x1, y1 = cells[slot]
+            box = (round(x0 * w), round((1 - y0) * w), round(x1 * w), round((1 - y1) * w))
+            return img.crop(box).getchannel("A").getextrema()[1]
+        tilde, last = ink(0x98), ink(0xFF)
+        want = "blank" if page == 1251 else "inked"
+        if check((tilde == 0) == (page == 1251) and last > 200, f"{label}: 0x98 {tilde}, 0xFF {last}; 0x98 should be {want}"):
+            print(f"ok    {label}: Windows-{page}'s letters")
+    shutil.rmtree(game, ignore_errors=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--no-build", action="store_true")
@@ -366,6 +401,7 @@ def main():
        check(not (folder / "fnt_d16x16.tpc").exists() and (folder / "fnt_d16x16.tga").exists(), "tpc: not replaced"):
         print("ok    a .tpc set aside before is kept; the next one is set aside as -2")
     shutil.rmtree(folder, ignore_errors=True)
+    code_pages()
 
     # A read-only file stops the conversion before anything moves.
     folder = WORK / "readonly"

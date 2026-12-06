@@ -10,7 +10,14 @@ builds on its own (`build.ps1 -Refresh` runs this again):
     header (the fields the converter keeps: fontheight, baselineheight, spacing and the
     rest), its atlas width, and each slot's width in pixels. A slot the chosen font has
     no letter for keeps this width, so no glyph is ever zero wide (a zero-wide glyph
-    crashes the game's word wrap, see build_font_from_ttf.measure).
+    crashes the game's word wrap, see build_font_from_ttf.measure). Since 2026-12-06 also
+    each slot's width in the HD Original font's TXI for every other code page KMRP draws
+    (KMRP's assets/hd-original-fonts/cpNNNN, issue 122), a `pagewidths` line each, and the
+    atlas width is KMRP 1.6's (KMRP_16_ATLAS): issue 122 made seven of KMRP's atlases
+    larger to hold every code page's letters, which one set of 256 does not need.
+  * `codepages.txt` (since 2026-12-06): the code pages a game's text can be in (KMRP's
+    tools/kmrp_codepage.py): each byte's character and its letter class, which the
+    converter reads the game's dialog.tlk with to choose the letters it draws.
   * `originals.txt` (since 2026-11-09): for each of the 17, the original game's own font as
     KMRP's Original Font has it (KMRP's build/native-runtime/original-fonts, kmrfogNN,
     which tools/build_original_fonts.py copies out of the game's GUI textures, repairing
@@ -39,6 +46,8 @@ HERE = Path(__file__).resolve().parent
 # The KMRP checkout this folder sits in.
 sys.path.insert(0, str(HERE.parent / "tools"))
 from kmrp_checkout import kmrp_root  # noqa: E402
+sys.path.insert(0, str(kmrp_root() / "tools"))
+import kmrp_codepage  # noqa: E402
 # KMRP's HD Original atlases: in the KMRP checkout beside this repository (2026-11-08).
 HD = kmrp_root() / "assets" / "hd-original-fonts"
 # The original game's fonts as KMRP's build copies them out of the game (kmrfogNN, in the
@@ -71,6 +80,18 @@ FONTS = ("dialogfont10x10", "dialogfont10x10a", "dialogfont10x10b", "dialogfont1
          "fnt_console", "fnt_credits", "fnt_creditsa", "fnt_creditsb", "fnt_d10x10b",
          "fnt_d16x16", "fnt_d16x16a", "fnt_d16x16b", "fnt_dialog16x16")
 
+# The atlas width of each font in KMRP 1.6's HD Original (the converter makes its atlases at
+# that size, 2026-11-09). KMRP's own grew on 2026-12-06 (issue 122) to hold every code
+# page's letters at once; the converter writes one code page's 256.
+KMRP_16_ATLAS = {
+    "dialogfont10x10": 1024, "dialogfont10x10a": 1024, "dialogfont10x10b": 2048, "dialogfont12x16": 2048,
+    "dialogfont16x16": 2048, "dialogfont16x16a": 1024, "dialogfont16x16b": 2048, "dialogfont32x32": 4096,
+    "fnt_console": 1024, "fnt_credits": 2048, "fnt_creditsa": 1024, "fnt_creditsb": 2048,
+    "fnt_d10x10b": 2048, "fnt_d16x16": 2048, "fnt_d16x16a": 1024, "fnt_d16x16b": 2048,
+    "fnt_dialog16x16": 1024,
+}
+CODE_PAGES = ("cp1250", "cp1251", "cp1253", "cp1254", "cp1257")
+
 GOLD, CYAN, PALE = (236, 214, 64), (52, 172, 236), (200, 226, 250)
 
 # What each tile shows: lines, each a list of pieces side by side. A piece is the font
@@ -102,8 +123,8 @@ DRAWN_AT = 3   # the examples are drawn at three times the size they are shown
 class Atlas:
     """An HD Original atlas and its TXI."""
 
-    def __init__(self, resref: str):
-        text = (HD / f"{resref}.txi").read_text(encoding="ascii").replace("\r", "")
+    def __init__(self, resref: str, folder: Path = HD):
+        text = (folder / f"{resref}.txi").read_text(encoding="ascii").replace("\r", "")
         self.lines = [line.strip() for line in text.splitlines() if line.strip()]
         self.header = []
         for line in self.lines:
@@ -121,7 +142,7 @@ class Atlas:
             x0, y0 = map(float, self.lines[upper + 1 + c].split()[:2])
             x1, y1 = map(float, self.lines[lower + 1 + c].split()[:2])
             self.cells.append((x0, y0, x1, y1))
-        self.image = Image.open(HD / f"{resref}.tga").convert("RGBA")
+        self.image = Image.open(HD / f"{resref}.tga").convert("RGBA") if folder == HD else None
 
     def slot_widths(self) -> list[int]:
         return [max(1, round((x1 - x0) * self.width)) for x0, _, x1, _ in self.cells]
@@ -163,10 +184,30 @@ def main() -> int:
     with open(out / "references.txt", "w", encoding="ascii", newline="\n") as file:
         for resref in FONTS:
             atlas = atlases[resref]
-            file.write(f"font {resref} {atlas.width}\n")
+            file.write(f"font {resref} {KMRP_16_ATLAS[resref]}\n")
             for line in atlas.header:
+                if line.split()[0] == "texturewidth":       # the atlas's width, KMRP 1.6's
+                    line = f"texturewidth {KMRP_16_ATLAS[resref] / 100:.6f}"
                 file.write(f"  {line}\n")
             file.write("  widths " + " ".join(map(str, atlas.slot_widths())) + "\n")
+            for encoding in CODE_PAGES:
+                page = Atlas(resref, HD / encoding)
+                file.write(f"  pagewidths {encoding[2:]} " + " ".join(map(str, page.slot_widths())) + "\n")
+
+    with open(out / "codepages.txt", "w", encoding="ascii", newline="\n") as file:
+        file.write("# Written by make_data.py from KMRP's tools/kmrp_codepage.py: per code page, each\n"
+                   "# byte's character (hex, 0 for none) and its letter class (0 none, 1 small and 2\n"
+                   "# capital of the code page's languages, 3 and 4 any other); ownwords marks a script\n"
+                   "# whose words are its own letters alone. In the order ties go.\n")
+        for page in kmrp_codepage.ORDER:
+            chars = []
+            for b in range(256):
+                ch = kmrp_codepage.character(page, b) if b >= 0x80 else (chr(b) if 0x20 <= b < 0x7F else None)
+                chars.append(0 if ch is None else ord(ch))
+            file.write(f"page {page}" + (" ownwords" if page in kmrp_codepage.SCRIPT else "") + "\n")
+            file.write("  chars " + " ".join(f"{c:X}" for c in chars) + "\n")
+            file.write("  classes " + "".join(str(c) for c in kmrp_codepage.TABLE[page]) + "\n")
+        file.write(f"minletters {kmrp_codepage.MIN_LETTERS}\n")
 
     with open(out / "originals.txt", "w", encoding="ascii", newline="\n") as file:
         for resref in FONTS:

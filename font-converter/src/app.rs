@@ -59,7 +59,7 @@ pub fn write_failure(message: &str, moving: bool) -> String {
 /// A face loaded and checked as Apply checked it: a font without the Latin letters would make
 /// the game's text invisible (audit F5). The face and the game's letters it lacks, or a
 /// message's title and body.
-pub fn checked_face(choice: &FontFaceChoice) -> Result<(Arc<LoadedFace>, Vec<char>), (String, String)> {
+pub fn checked_face(choice: &FontFaceChoice, code_page: u16) -> Result<(Arc<LoadedFace>, Vec<char>), (String, String)> {
     let face = font::load(choice).map_err(|e| ("This font can't be read".to_string(), e.0))?;
     let missing = atlas::missing_basic_latin(&face);
     if !missing.is_empty() {
@@ -74,7 +74,7 @@ pub fn checked_face(choice: &FontFaceChoice) -> Result<(Arc<LoadedFace>, Vec<cha
         };
         return Err(("This font can't be used".to_string(), body));
     }
-    let all = atlas::missing(&face);
+    let all = atlas::missing(&face, code_page);
     Ok((face, all))
 }
 
@@ -331,6 +331,9 @@ pub struct App {
     measures: HashMap<(usize, String), (i32, Option<(usize, i32)>)>,
     output: PathBuf,
     target: Target,
+    /// The code page of the game the folder belongs to (codepage.rs): the letters the fonts
+    /// are made with, read again when the folder changes.
+    code_page: u16,
 
     scale: f32,
     ox: f32,
@@ -370,6 +373,7 @@ impl App {
         }
         let output = args.out.clone().unwrap_or_else(|| places::saved_folder().unwrap_or_else(places::default_folder));
         let target = args.version.unwrap_or_else(|| places::load_target(&output));
+        let code_page = args.code_page.unwrap_or_else(|| crate::codepage::of_game(&output));
         let examples = crate::EXAMPLE_PNGS.iter().filter_map(|(n, png)| decode(png).map(|i| (n.to_string(), i))).collect();
         let mut app = App {
             ctx,
@@ -385,6 +389,7 @@ impl App {
             measures: HashMap::new(),
             output,
             target,
+            code_page,
             scale: 1.0,
             ox: 0.0,
             oy: 0.0,
@@ -930,11 +935,15 @@ impl App {
                 c => c.to_string(),
             })
             .collect();
-        let text = format!(
+        let mut text = format!(
             "This font has no {}. The game's text leaves {} blank; every other letter is drawn in this font.",
             letters.join("  "),
             if n == 1 { "it" } else { "them" }
         );
+        // Which letters the game's text has, where they are not the English game's.
+        if self.code_page != crate::codepage::WESTERN {
+            text += &format!(" The game's text is in {}.", crate::codepage::name(self.code_page));
+        }
         let width = 340.0;
         let font = body(14.0);
         let g = self.wrapped_galley(p, &text, font, th.muted(), width - 28.0);
@@ -972,7 +981,7 @@ impl App {
             let piece = &self.tiles[t].def.lines[l][k];
             let face = self.tiles[t].state.face.clone().unwrap();
             let ring = ring_for(piece, h as f32);
-            let measured = Some(atlas::line(&face, &piece.text, h as f32, piece.colour, ring)).map(|i| (i.width, i.pad));
+            let measured = Some(atlas::line(&face, self.code_page, &piece.text, h as f32, piece.colour, ring)).map(|i| (i.width, i.pad));
             self.measures.insert(key.clone(), (h, measured));
         }
         match self.measures[&key].1 {
@@ -1035,7 +1044,7 @@ impl App {
         if !self.previews.get(&key).is_some_and(|x| x.box_h == h) {
             let piece = &self.tiles[t].def.lines[l][k];
             let Some(face) = self.tiles[t].state.face.clone() else { return };
-            let img = atlas::line(&face, &piece.text, h as f32, piece.colour, ring_for(piece, h as f32));
+            let img = atlas::line(&face, self.code_page, &piece.text, h as f32, piece.colour, ring_for(piece, h as f32));
             let handle = self.texture(&format!("preview:{t}:{name}"), img.width, img.height, &img.rgba, true);
             self.previews.insert(key.clone(), Tex { handle, w: img.width, h: img.height, box_h: img.box_height, pad: img.pad });
         }
@@ -1486,7 +1495,7 @@ impl App {
         let face = picker.loaded.entry(n).or_insert_with(|| font::load(&picker.faces[n]).ok()).clone();
         let tex = face.map(|face| {
             let colour = if self.theme.light { [13, 26, 43] } else { [200, 226, 250] };
-            let img = atlas::line(&face, &picker.sample, height, colour, 0.0);
+            let img = atlas::line(&face, self.code_page, &picker.sample, height, colour, 0.0);
             let handle = self.texture(&format!("sample:{n}"), img.width, img.height, &img.rgba, true);
             Tex { handle, w: img.width, h: img.height, box_h: img.box_height, pad: img.pad }
         });
@@ -1708,7 +1717,7 @@ impl App {
     }
 
     fn apply(&mut self, t: usize, choice: FontFaceChoice, faces: Vec<FontFaceChoice>) {
-        match checked_face(&choice) {
+        match checked_face(&choice, self.code_page) {
             Ok((face, missing)) => {
                 self.release(t);
                 self.tiles[t].state = TileState { choice: Some(choice), face: Some(face), file_faces: Some(faces), missing, converted: false };
@@ -1741,6 +1750,18 @@ impl App {
         }
         self.output = folder;
         places::save_folder(&self.output);
+        // Another game's letters: the tiles drawn and their missing letters counted again.
+        let code_page = crate::codepage::of_game(&self.output);
+        if code_page != self.code_page {
+            self.code_page = code_page;
+            self.previews.clear();
+            self.measures.clear();
+            for tile in &mut self.tiles {
+                if let Some(face) = &tile.state.face {
+                    tile.state.missing = atlas::missing(face, code_page);
+                }
+            }
+        }
     }
 
     fn convert(&mut self) {
@@ -1785,6 +1806,7 @@ impl App {
         let mut job = Conversion {
             folder: self.output.clone(),
             target: self.target,
+            code_page: self.code_page,
             references: self.references.clone(),
             work,
             progress: progress.clone(),

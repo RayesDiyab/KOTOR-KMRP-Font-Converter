@@ -13,6 +13,11 @@ byte:
 | name ID 5 | Version 1.600 (the collection: "; ttfautohint (...)" after it) | Version 1.000 (the same after it) |
 | name ID 3 | 1.600;KMRP;<PostScript name> | 1.000;KMRP;<PostScript name> |
 
+Run again 2026-12-06 for 1.1 (the maintainer: "Fonts should be 1.1 now"), after
+draw_new_letters.py added the letters of every KOTOR edition's code page: 1.000 to 1.100,
+head.fontRevision 1.1, in the 11 OTF files, the collection's 11 fonts and the converter's
+two TrueType copies (font-converter/fonts, made from the OTFs by collection.py).
+
 head.modified is kept. Every other table is compared before and after and must be the same.
 
     python fonts/tools/set_version.py
@@ -23,8 +28,8 @@ from pathlib import Path
 from fontTools.ttLib import TTCollection, TTFont
 
 FONTS = Path(__file__).resolve().parents[1]
-OLD, NEW = "1.600", "1.000"
-REVISION = 1.0
+OLD, NEW = "1.000", "1.100"
+REVISION = 1.1
 
 
 def original(font):
@@ -61,7 +66,8 @@ def check(before, after):
 
 
 def main():
-    for path in sorted((FONTS / "otf").glob("*.otf")):
+    converter = sorted((FONTS.parent / "font-converter/fonts").glob("*.ttf"))
+    for path in sorted((FONTS / "otf").glob("*.otf")) + converter:
         font = TTFont(path, recalcTimestamp=False)
         before = original(font)
         modified = font["head"].modified

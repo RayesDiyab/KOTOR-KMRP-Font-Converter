@@ -20,7 +20,9 @@ from fontTools.ttLib.ttCollection import TTCollection
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OTF = ROOT / "build/fonts/final"      # the finished OTFs (finish.py)
+# The released OTFs: since 2026-11-13 set_version.py and since 2026-12-06 draw_new_letters.py
+# change them in place, so build/fonts/final (finish.py's output) is no longer the same.
+OTF = ROOT / "fonts/otf"
 STAGE = ROOT / "build/fonts/ttf"
 OUT = ROOT / "fonts/KMRP-OriginalHD.ttc"
 MAX_ERR = 0.5          # font units of 1000: how far a quadratic curve may stray from the cubic

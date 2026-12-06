@@ -14,7 +14,7 @@
 // DirectWrite gave them, and cubic and quadratic segments are flattened by the same rule.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use skrifa::instance::{Location, LocationRef, Size};
 use skrifa::outline::{DrawSettings, HintingInstance, HintingOptions, OutlinePen, SmoothMode, Target};
@@ -67,8 +67,8 @@ pub struct LoadedFace {
     pub ascent: i32,
     pub descent: i32,
     pub name: String,
-    /// Atlas::glyph_box, once a face.
-    pub(crate) box_cache: OnceLock<(f32, f32)>,
+    /// Atlas::glyph_box, once a face and code page.
+    pub(crate) box_cache: std::sync::Mutex<Vec<(u16, (f32, f32))>>,
 }
 
 impl LoadedFace {
@@ -324,7 +324,7 @@ fn load_from(data: Arc<Vec<u8>>, choice: &FontFaceChoice) -> Result<LoadedFace, 
         ascent,
         descent,
         name,
-        box_cache: OnceLock::new(),
+        box_cache: Default::default(),
     })
 }
 

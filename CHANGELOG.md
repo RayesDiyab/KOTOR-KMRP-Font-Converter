@@ -20,6 +20,57 @@ followed the same day: GitHub release
 
 ## [Unreleased]
 
+### KMRP Font Converter
+
+- 2026-12-06 (KMRP issue 122): the fonts are made in the letters of the game they are for.
+  A game's text is in the code page of its language (Polish Windows-1250, Russian 1251,
+  Greek 1253, Turkish 1254, Baltic 1257), and each byte is a place in the font. The
+  converter reads the `dialog.tlk` of the game whose Override folder it writes into, by
+  KMRP's rules (`src/codepage.rs`, from KMRP's `tools/kmrp_codepage.py` through
+  `data/codepages.txt`), and puts that code page's letters in the 256 places. Until now
+  every font held Windows-1252's, so a translated game showed wrong letters. With no game
+  there, Windows-1252, as before. `--codepage=NNNN` chooses one. A font missing letters
+  says which code page the game is in. The fonts are the same for an English, French,
+  German, Italian or Spanish game.
+  - `data/references.txt` now also has each slot's width in KMRP's TXI for every other
+    code page (`pagewidths`), kept for a letter the font lacks, and keeps KMRP 1.6's atlas
+    sizes (`make_data.py`, `KMRP_16_ATLAS`): KMRP's own atlases grew that day to hold every
+    code page at once, which one set of 256 does not need. `fnt_console` now has 256
+    places (127 until now) and dialogfont32x32 and the Light fonts 256 (255).
+  - **Tested:** `cargo test` (the code page tables, nine languages read, the widths read)
+    and `tests/Test-FontConverter.py`, which now converts into the Override folder of a game
+    with a Russian `dialog.tlk` and checks the atlas holds Windows-1251's letters, and
+    Windows-1252's with `--codepage=1252`. **Not yet seen in a translated game.**
+
+### KMRP Original HD fonts 1.1 (not released)
+
+- 2026-12-06 (KMRP issue 122): every font has the letters of every code page a KOTOR
+  edition uses. That adds 251 characters: the Latin letters of Windows-1250, 1254 and
+  1257, Cyrillic (1251), Greek (1253), ẞ, ˇ ˘ ˛ ˝ ˙, № and ―. Console, ASCII only until
+  now, also has Windows-1252's letters and signs. 469 glyphs a font. They were made by the
+  same builder and redraw as the others (`fonts/tools/draw_new_letters.py`, fonts/README.md
+  section 2a), and Bank Gothic's Cyrillic and Greek are designed from its own strokes.
+  The old glyphs' outlines, widths, hints and kerning pairs are unchanged. The
+  collection and the converter's two TrueType copies were made again from the new
+  files. In the collection, MenuMedium's parts below the baseline fall one pixel
+  differently at 15 and 21 px, because ttfautohint measures the font again; the other
+  ten draw every old letter as before.
+- 2026-12-06: in Dialogue, `]`, `‹` and `‘` have their partners' widths (`[`, `›`, `’`:
+  316, 316 and 211 units). They were 1684, a whole wide cell, taken from the game's
+  fnt_d16x16 and fnt_d10x10b, whose cells for those three are 32 px with the mark at the
+  left (fnt_d16x16b has 6, 5 and 4): an opening quote stood a wide gap away from its word.
+  Only the advances changed, in the OTF and in the collection's Dialogue font (its `hmtx`
+  and `hhea`); the outlines, hints and kerning are the same (compared glyph by glyph,
+  `draw_new_letters.unchanged`), and the collection's other ten fonts are byte for byte as
+  they were. fonts/README.md section 1. KMRP's atlases narrowed the same three cells, so
+  the converter's `data/references.txt` (`make_data.py`) has those widths too: a font
+  without one of the three keeps 36, 36 or 24 pixels for it, not 192. Tested: `cargo
+  test`, `tests/Test-FontConverter.py`.
+- 2026-12-06: version 1.1 ("Version 1.100") in the 11 OTF files, the collection and the
+  converter's two TrueType copies (`fonts/tools/set_version.py`, every other table
+  unchanged). `collection.py` now reads `fonts/otf`, the released files, rather than
+  `build/fonts/final`.
+
 ### Repository
 
 - 2026-11-08: the converter and the fonts moved here from KMRP's repository, history

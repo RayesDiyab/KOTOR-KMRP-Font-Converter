@@ -111,12 +111,24 @@ apart ("Com bat"). Greyscale has no padding. (The C# program; the Rust program h
 ClearType path.)
 
 The rules are `tools/build_font_from_ttf.py`'s, measured from the game's atlases:
-Windows-1252 slots, no zero-wide glyph (a slot the font lacks keeps the HD Original glyph's
-width, divided for the original game, and stays blank), ink moved inside its cell, 4 pixels
+slots in the code page of the game the fonts are for (below), no zero-wide glyph (a slot
+the font lacks keeps the HD Original glyph's width in that code page, divided for the
+original game, and stays blank), ink moved inside its cell, 4 pixels
 between cells. The glyph box holds the font's ascent and descent or, where a letter of the
 game's text reaches further, that letter (Bahnschrift's caron over S and Z was cut off at
 the ascent). `fnt_console` gets the game's black ring, one original pixel wide (six at the
 HD size), inside the letter's size since 2026-11-09 (section 9).
+
+**The code page (KMRP issue 122, 2026-12-06).** The game reads its text byte by byte, each
+byte a place in the font, and a translation's `dialog.tlk` is in the code page of its
+language. The converter reads the `dialog.tlk` of the game whose Override folder it writes
+into (beside the folder, or in it) and puts that code page's letters in the 256 places:
+Windows-1250, 1251, 1252, 1253, 1254 or 1257. The rules are KMRP's (`tools/kmrp_codepage.py`
+there, whose notes say why each holds; `src/codepage.rs` here, its tables in
+`data/codepages.txt`): language 1 to 4 Windows-1252, 5 Windows-1250, 128 and up a two-byte
+code page (made as Windows-1252, which such a game does not use), otherwise the text's
+letters scored for each code page. No `dialog.tlk` there is Windows-1252. The glyph box is
+measured over that code page's letters. `--codepage=NNNN` sets it instead (section 5).
 
 **Refused** (2026-11-08, audit F4 to F6): a font without every letter A to Z and a to z
 (its text would be invisible in the game), with a message naming the missing letters; a
@@ -328,6 +340,7 @@ For screenshots, checks and the regression test; none of these is remembered:
 | `"--pick key=path"` | The same through the file's own path, opening the picker for a collection (one argument, quoted) |
 | `--out=folder` | Write there |
 | `--version=kmrp`, `--version=original` | Make the fonts for that version |
+| `--codepage=1250` (1251, 1252, 1253, 1254, 1257) | The letters of that code page, not the one the game's `dialog.tlk` is in (since 2026-12-06) |
 | `--textsize=small|medium|large`, `--theme=dark|light` | The look |
 | `--convert` | Convert when the window shows; no Replace question with `--exit` |
 | `--exit` | With `--convert`: no window at all (since 2026-11-09; the C# program opened it and closed it when done); the messages go to the standard error; exit code 0, or 1 when nothing was converted or it failed |

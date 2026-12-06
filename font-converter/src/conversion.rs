@@ -19,6 +19,8 @@ const EXTS: [&str; 3] = [".tga", ".txi", ".tpc"];
 pub struct Conversion {
     pub folder: PathBuf,
     pub target: Target,
+    /// The code page of the game the fonts are for (codepage.rs).
+    pub code_page: u16,
     pub references: Arc<HashMap<String, Reference>>,
     /// Each game font name and the face it is made from.
     pub work: Vec<(String, Arc<LoadedFace>)>,
@@ -68,7 +70,7 @@ impl Conversion {
                 .references
                 .get(name)
                 .ok_or_else(|| Failure::Failed(format!("No measurements for {name}.")))?;
-            atlas::write(face, reference, work, self.target).map_err(|e| Failure::Failed(e.0))?;
+            atlas::write(face, reference, work, self.target, self.code_page).map_err(|e| Failure::Failed(e.0))?;
             self.progress.store(done + 1, Ordering::SeqCst);
             notify();
         }

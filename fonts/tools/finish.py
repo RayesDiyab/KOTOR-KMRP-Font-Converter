@@ -135,7 +135,11 @@ def rebuild(src: Path) -> TTFont:
     font = TTFont(src)
     k = UPM / font["head"].unitsPerEm
     gs, cmap, hm = font.getGlyphSet(), font.getBestCmap(), font["hmtx"].metrics
-    rev = {g: uv for uv, g in cmap.items()}
+    # A glyph two characters share (a finished font's space and no-break space, when one is
+    # finished again: refinish_check.py) is named after the lower one.
+    rev = {}
+    for uv, g in sorted(cmap.items()):
+        rev.setdefault(g, uv)
     names = {".notdef": ".notdef"}
     for g in font.getGlyphOrder():
         if g in rev:
@@ -228,7 +232,7 @@ def rebuild(src: Path) -> TTFont:
     fb.setupHorizontalHeader(ascent=ascent, descent=-descent, lineGap=0)
     fb.setupNameTable({
         "copyright": COPYRIGHT, "familyName": family, "styleName": "Regular",
-        "uniqueFontIdentifier": f"1.000;KMRP;{ps}", "fullName": family, "version": "Version 1.000",
+        "uniqueFontIdentifier": f"1.100;KMRP;{ps}", "fullName": family, "version": "Version 1.100",
         "psName": ps, "designer": "RaymanGT", "manufacturer": "KMRP",
         "description": f"{family}: KOTOR's font redrawn in high resolution for KMRP as lines, corners and arcs",
         "vendorURL": VENDOR_URL, "designerURL": VENDOR_URL,
@@ -240,7 +244,7 @@ def rebuild(src: Path) -> TTFont:
                 sTypoAscender=ascent, sTypoDescender=-descent, sTypoLineGap=0,
                 usWinAscent=win_ascent, usWinDescent=win_descent)
     fb.setupPost()
-    fb.font["head"].fontRevision = 1.0   # 1.6 until 2026-11-13, when the fonts became 1.0
+    fb.font["head"].fontRevision = 1.1   # 1.6 until 2026-11-13, then 1.0; 1.1 since 2026-12-06
     font = fb.font
     # One width for every character (Console, the HUD's font): declared monospaced, and
     # .notdef given that width too.
