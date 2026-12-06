@@ -41,7 +41,8 @@ and 1257), Cyrillic (1251), Greek (1253), the capital sharp s ẞ, the spacing m
 ˇ ˘ ˛ ˝ ˙, № and ―. Console, which had ASCII only, also gained Windows-1252's letters and
 signs. Every font now has 469 glyphs. How they were made is in section 2a. The 218
 (Console 96) glyphs that were there are unchanged: outlines, widths, hints and kerning
-pairs, compared program by program. `tools/set_version.py` set the version to 1.1
+pairs, compared program by program. The one exception came the same day: three widths in
+Dialogue (`]`, `‹`, `‘`; section 1, below the table of files). `tools/set_version.py` set the version to 1.1
 ("Version 1.100", "1.100;KMRP;...") in the 11 OTF files, the collection's 11 fonts and the
 converter's two TrueType copies in `font-converter/fonts`, which were made again from
 these files; every other table was compared unchanged. Section 1's sizes and hashes are
@@ -219,8 +220,10 @@ underscore vanished at 16 px in the TrueType collection; it is now a bar.
 
 - The code pages KOTOR's editions use: Windows-1250, 1251, 1252, 1253, 1254 and 1257, and
   ẞ (469 glyphs each). Version 1.0 had Windows-1252 only (218 glyphs; Console 96). KMRP's
-  game atlases still hold Windows-1252's 256 slots (Console 128) until KMRP draws an atlas
-  for each code page.
+  game atlases hold all of them since 2026-12-06 (KMRP `6bdcec6`): each atlas keeps its
+  Windows-1252 cells and has the other code pages' letters in rows below, with a TXI per
+  code page, and KMRP reads the game's code page from its `dialog.tlk`. The converter
+  draws the code page of the game it writes into (font-converter.md section 2).
 - Kerning only where a program applies it (GPOS: Slint, browsers, Word, HarfBuzz and
   DirectWrite do; GDI and GDI+ do not, so the Font Converter's window sets text without
   it). The game has none and its atlases are drawn glyph by glyph, so they are unchanged

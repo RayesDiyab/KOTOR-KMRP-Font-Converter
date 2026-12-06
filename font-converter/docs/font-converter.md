@@ -504,9 +504,11 @@ which it saw. Whether the CI machine left the whole set is not known: that run's
 not show it.
 
 `cargo test` runs the unit tests in `src/atlas.rs`: .NET's half-to-even rounding, the TXI's
-numbers rounded as .NET Framework wrote them, the Windows-1252 slots, the rasteriser's
-coverage of a square, and the original game's widening (a square of either winding 0.3
-wider from the same left edge, no taller).
+numbers rounded as .NET Framework wrote them, the slots of each code page, each code page's
+widths read from `references.txt`, the rasteriser's coverage of a square, and the original
+game's widening (a square of either winding 0.3 wider from the same left edge, no taller);
+and in `src/codepage.rs` (since 2026-12-06): the code page tables, and nine languages'
+text read as the right code page.
 
 On Linux and macOS (2026-11-09): the x86_64 Linux program, and the same inside its
 AppImage, converted for both versions under WSL's Ubuntu 20.04 (the dialogue tile, 4

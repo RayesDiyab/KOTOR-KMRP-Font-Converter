@@ -127,8 +127,10 @@ and Menu Large.
 | In the game | KMRP fits them to their drawn size, as Modded Font | The game draws them one texel to one pixel, as its own |
 
 Each font is written as the game's own: a 32-bit TGA atlas and a TXI file of
-measurements, Windows-1252 letters, no zero-wide letter, the HUD font with the game's
-black ring. Fonts are read by the converter itself on every system (skrifa for TrueType,
+measurements, the letters of the game's code page (Windows-1252 for an English, French,
+German, Italian or Spanish game; a Polish, Russian, Greek, Turkish or Baltic translation's
+own, read from its `dialog.tlk`, since 2026-12-06 and not yet in 1.0.0), no zero-wide
+letter, the HUD font with the game's black ring. Fonts are read by the converter itself on every system (skrifa for TrueType,
 OpenType, collections and variable fonts, wuff for WOFF2, its own code for WOFF); until
 2026-11-09 Windows' DirectWrite read them. The rules came from measuring the game's atlases, and the regression
 test checks every set it writes against them. The whole mechanism, with the measurements,
@@ -140,7 +142,8 @@ the corrections and what is deliberately left alone, is in
 KOTOR's own fonts in high resolution: 11 OpenType files and one TrueType collection, one
 font for each different set of letters the game uses. Each letter was redrawn as
 straight lines, sharp corners and arcs over KMRP's HD atlases, measured rather than
-traced, with the game's widths, spacing and baseline to a unit. They are **free to use,
+traced, with the game's widths, spacing and baseline to a unit (but for three marks in
+Dialogue that the game's atlas gave a whole empty cell). They are **free to use,
 change and share under the [SIL Open Font License 1.1](fonts/OFL.txt)**, in a game, a
 mod, an app or a website, without asking.
 
@@ -150,6 +153,9 @@ measurements against the atlases and the rejected methods are in
 [fonts/README.md](fonts/README.md); the download for players is the
 **[fonts 1.0 release](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.0)**
 (2026-11-13), the zip made from [fonts/release-kit](fonts/release-kit/README.txt).
+Version 1.1, in this repository and not released yet, adds the letters of every code page
+a KOTOR edition uses: Central European, Turkish and Baltic Latin, Cyrillic and Greek
+(469 glyphs a font; fonts/README.md section 1).
 
 <img src="fonts/release-kit/press-kit/01-cover.png" alt="KMRP Original HD Fonts 1.0: the title and five sample lines in the game's text colours" width="100%">
 
