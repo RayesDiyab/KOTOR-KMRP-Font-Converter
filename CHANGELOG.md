@@ -16,7 +16,9 @@ The KMRP Font Converter 1.0.0 is this repository's first release: GitHub release
 2026-11-13. *Superseded that day:* "Nothing has been released from this repository yet:
 no tag, no GitHub release (checked 2026-11-09)." The KMRP Original HD fonts 1.0
 followed the same day: GitHub release
-[`fonts-v1.0`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.0).
+[`fonts-v1.0`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.0). The fonts 1.1, with every KOTOR code page's letters,
+followed on 2026-12-08:
+[`fonts-v1.1`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.1).
 
 ## [Unreleased]
 
@@ -42,7 +44,31 @@ followed the same day: GitHub release
     with a Russian `dialog.tlk` and checks the atlas holds Windows-1251's letters, and
     Windows-1252's with `--codepage=1252`. **Not yet seen in a translated game.**
 
-### KMRP Original HD fonts 1.1 (not released)
+### Repository
+
+- 2026-11-08: the converter and the fonts moved here from KMRP's repository, history
+  kept. KMRP keeps its HD Font atlases, drawn from these fonts.
+- 2026-11-09: the press kit, in the converter's own style; the README's logo; the
+  documentation standard imported from KMRP's, with KMRP's link checker; this changelog.
+- 2026-11-13: the press kit's cover says the converter works with KMRP 1.6 and vanilla KOTOR,
+  on Windows, macOS and Linux (until then "For KMRP 1.6 or the original game", Windows
+  alone). The release packages made again, their hashes in font-converter.md section 6.
+
+**Corrected 2026-11-09:** the release zip's `README.txt` and notices, and the fonts'
+download readme, still named KMRP's repository as the home of the source and the fonts
+after the move. They now name this one; the fonts' zip was made again with the new
+readme (its 14 files otherwise the repository's, byte for byte). `make_zip.py` wrote
+`KMRP-Original-HD-Fonts-1.600.zip` while the committed zip is named without the
+version; it now writes the committed name.
+
+## [fonts 1.1] - 2026-12-08: KMRP Original HD fonts
+
+Released 2026-12-08 as GitHub release
+[`fonts-v1.1`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.1):
+`KMRP-Original-HD-Fonts.zip`, 1,598,846 bytes, SHA-256 `D97F231A...`, with the 11 OpenType
+files and the collection listed with their hashes in [fonts/README.md](fonts/README.md)
+section 1, where the release's checks are too. Until that day this section was
+"KMRP Original HD fonts 1.1 (not released)" under [Unreleased].
 
 - 2026-12-06 (KMRP issue 122): every font has the letters of every code page a KOTOR
   edition uses. That adds 251 characters: the Latin letters of Windows-1250, 1254 and
@@ -70,23 +96,12 @@ followed the same day: GitHub release
   converter's two TrueType copies (`fonts/tools/set_version.py`, every other table
   unchanged). `collection.py` now reads `fonts/otf`, the released files, rather than
   `build/fonts/final`.
-
-### Repository
-
-- 2026-11-08: the converter and the fonts moved here from KMRP's repository, history
-  kept. KMRP keeps its HD Font atlases, drawn from these fonts.
-- 2026-11-09: the press kit, in the converter's own style; the README's logo; the
-  documentation standard imported from KMRP's, with KMRP's link checker; this changelog.
-- 2026-11-13: the press kit's cover says the converter works with KMRP 1.6 and vanilla KOTOR,
-  on Windows, macOS and Linux (until then "For KMRP 1.6 or the original game", Windows
-  alone). The release packages made again, their hashes in font-converter.md section 6.
-
-**Corrected 2026-11-09:** the release zip's `README.txt` and notices, and the fonts'
-download readme, still named KMRP's repository as the home of the source and the fonts
-after the move. They now name this one; the fonts' zip was made again with the new
-readme (its 14 files otherwise the repository's, byte for byte). `make_zip.py` wrote
-`KMRP-Original-HD-Fonts-1.600.zip` while the committed zip is named without the
-version; it now writes the committed name.
+- 2026-12-08: the release kit says 1.1. The zip's `README.txt` has the version, the
+  six code pages and what is new; the press kit was drawn again from the 1.1 files
+  (`make_press_kit.py`): the version, 469 characters, a character page of 36 columns
+  with Greek and Cyrillic in blue, the kerning counted again (9,904 to 19,429 class
+  pairs a font, 1,657 to 2,258 in 1.0), and the 0.62 to 1.61% labelled as measured on
+  the Windows-1252 letters. The zip was made again by `make_zip.py`.
 
 ## [fonts 1.0] - 2026-11-13: KMRP Original HD fonts
 

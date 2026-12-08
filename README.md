@@ -151,13 +151,14 @@ KMRP draws its in-game HD Font from these files, the converter sets its window i
 them, and the KOTOR Modern Gamesave Editor uses them too. Hashes, the redraw, the
 measurements against the atlases and the rejected methods are in
 [fonts/README.md](fonts/README.md); the download for players is the
-**[fonts 1.0 release](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.0)**
-(2026-11-13), the zip made from [fonts/release-kit](fonts/release-kit/README.txt).
-Version 1.1, in this repository and not released yet, adds the letters of every code page
-a KOTOR edition uses: Central European, Turkish and Baltic Latin, Cyrillic and Greek
-(469 glyphs a font; fonts/README.md section 1).
+**[fonts 1.1 release](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.1)**
+(2026-12-08), the zip made from [fonts/release-kit](fonts/release-kit/README.txt).
+Version 1.1 adds the letters of every code page a KOTOR edition uses: Central European,
+Turkish and Baltic Latin, Cyrillic and Greek (469 glyphs a font; fonts/README.md
+section 1). 1.0 ([`fonts-v1.0`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.0),
+2026-11-13) had Windows-1252's alone.
 
-<img src="fonts/release-kit/press-kit/01-cover.png" alt="KMRP Original HD Fonts 1.0: the title and five sample lines in the game's text colours" width="100%">
+<img src="fonts/release-kit/press-kit/01-cover.png" alt="KMRP Original HD Fonts 1.1: the title and five sample lines in the game's text colours" width="100%">
 
 <img src="fonts/release-kit/press-kit/02-the-family.png" alt="All 11 fonts, one sample line each" width="100%">
 

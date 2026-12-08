@@ -1,4 +1,4 @@
-KMRP Original HD fonts, version 1.0
+KMRP Original HD fonts, version 1.1
 ===================================
 
 KOTOR's own fonts in high resolution: 11 OpenType fonts, redrawn from scratch as
@@ -68,9 +68,10 @@ Credits Bold    fnt_creditsb                             names in the end credit
 Good to know
 ------------
 
-- Characters: the Western European set (Windows-1252), the same as the game:
-  English, French, German, Italian, Spanish and similar. Console has digits,
-  letters and punctuation only.
+- Characters: 469 in every font, the letters of every code page a KOTOR edition
+  uses: Western European (Windows-1252: English, French, German, Italian, Spanish),
+  Central European (1250: Polish, Czech and others), Cyrillic (1251: Russian and
+  others), Greek (1253), Turkish (1254) and Baltic (1257).
 - Kerning: the fonts carry letter-pair kerning for programs that use it (browsers,
   Word, design tools). The game itself does not kern.
 - Console is monospaced. In the game it is drawn with a black outline, which is not
@@ -78,3 +79,15 @@ Good to know
 - These are font files for your computer and your own projects. They do not change
   the game by themselves. To get HD text in KOTOR, install KMRP and choose
   "HD Font" on its Text Size and Font page.
+
+
+New in 1.1
+----------
+
+- 251 more characters in every font: the Central European, Turkish and Baltic
+  Latin letters, Cyrillic and Greek, the capital sharp s, and a few marks and
+  signs. Console, which had digits, letters and punctuation only, now has them all
+  too. The letters 1.0 had keep their outlines, widths and kerning.
+- Dialogue: the opening single quote, the single left angle quote and the closing
+  square bracket are as wide as their partners. In 1.0 they took a whole wide cell,
+  as in the game's own font, which left a gap after them.

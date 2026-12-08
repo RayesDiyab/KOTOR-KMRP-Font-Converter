@@ -34,7 +34,16 @@ fontTools' `shareTables` again. `finish.py` and `run.py` now write 1.0 too. Not 
 the converter's two TrueType copies in `font-converter/fonts`, which are inside the
 released converter 1.0.0 exe and still say 1.600.
 
-**Version 1.1, not released yet** (2026-12-06, KMRP issue 122): every font has the
+**Version 1.1, released** 2026-12-08 as GitHub release
+[`fonts-v1.1`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Converter/releases/tag/fonts-v1.1):
+`release-kit/KMRP-Original-HD-Fonts.zip`, 1,598,846 bytes, SHA-256
+`d97f231a755c80fc3be6bf0009dac70cf2396bf5659e346f87d03e756f6b9785`. Checked that day before
+the upload: the zip's CRC passed, its 14 files are this repository's byte for byte
+(`README.txt` with CR LF line ends), and the 12 font files match section 1's sizes and
+hashes. The release kit's readme and press kit say 1.1 (`release-kit/make_press_kit.py`).
+*Until 2026-12-08 this paragraph said "not released yet".*
+
+**Version 1.1** (2026-12-06, KMRP issue 122): every font has the
 letters of every code page a KOTOR edition uses, not Windows-1252 alone. That is 251 more
 characters: the Central European, Turkish and Baltic Latin letters (Windows-1250, 1254
 and 1257), Cyrillic (1251), Greek (1253), the capital sharp s ẞ, the spacing marks
@@ -137,7 +146,7 @@ else was opened: not the old OTFs' outlines, not any other foundry's font.
 | Rings | The rings of © and ® are exact: a circle or an axis-aligned oval, whichever the HD ring is closer to (the oval only if it fits at least 30% better and is 1% from round), both edges about one centre, four quarter arcs each | `rings.py` |
 | Grid | Points on 1/80 of an atlas pixel while drawing, each arc's handles fitted again to the rounded ends; 1000 units per em in the finished files | `redraw.py` (`realize`), `finish.py` |
 | Finish | The rules of section 1, hinting, subroutinising | `finish.py` |
-| Kerning | Pair kerning for a to z and A to Z, each with its accented forms: at every height both letters have ink, the gap between them from the outlines; the target is straight and round against each other (H H, O O, H O, O H; for small caps n n, o o, n o, o n); a pair looser than that is drawn in by 70% of the difference, its narrowest point never closer than half of H H's gap; only tightening, values in steps of 5 units, none under 15. About 1,650 to 2,260 pairs a font. Console has none (monospaced). Advances, outlines and hints are unchanged | `kern.py` (run by `finish.py`) |
+| Kerning | Pair kerning for a to z and A to Z, each with its accented forms: at every height both letters have ink, the gap between them from the outlines; the target is straight and round against each other (H H, O O, H O, O H; for small caps n n, o o, n o, o n); a pair looser than that is drawn in by 70% of the difference, its narrowest point never closer than half of H H's gap; only tightening, values in steps of 5 units, none under 15. Since 1.1 the Cyrillic and Greek letters too: one shaped like a Latin letter is in that letter's class, the others are classes of their own. 9,904 to 19,429 class pairs a font in 1.1 (66,162 to 97,736 glyph pairs), counted on 2026-12-08 from the GPOS tables; *1.0 had about 1,650 to 2,260 (1,657 to 2,258), which is what this row said until then*. Console has none (monospaced). Advances, outlines and hints are unchanged | `kern.py` (run by `finish.py`) |
 | Collection | TrueType outlines, ttfautohint, one `.ttc` | `collection.py` |
 
 `run.py` redraws all 11 and writes `build/fonts/redrawn`; `finish.py` writes `otf/`;

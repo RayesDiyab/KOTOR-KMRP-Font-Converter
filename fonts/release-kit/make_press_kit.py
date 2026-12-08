@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 OTF = REPO / "fonts" / "otf"
 OUT = HERE / "press-kit"
-VERSION = "1.0"   # "1.600" until 2026-11-13, when the fonts became 1.0
+VERSION = "1.1"   # "1.600" until 2026-11-13, then "1.0" until 2026-12-08 (fonts 1.1 released)
 
 # The game's GUI text colours, as make_preview.py and make_compare.py use them.
 BLUE = (0, 168, 250)
@@ -258,7 +258,7 @@ def make_cover():
     draw.text((106, 806), "KOTOR's own fonts, redrawn in high resolution.", font=face("Dialogue", 42),
               fill=WHITE, anchor="ls")
 
-    facts = ("11 OpenType fonts", "One .ttc collection", "218 characters")
+    facts = ("11 OpenType fonts", "One .ttc collection", f"{len(Kerning('Dialogue').cmap)} characters")
     cx = 106
     chip_font = face("MenuSmallB", 26)
     for words in facts:
@@ -461,47 +461,61 @@ def make_drawn():
         draw.text((x, y), line, font=body, fill=WHITE, anchor="ls")
         y += 42
     stat = face("MenuLarge", 60)
+    y -= 16   # room for the third line below the figure (1.1)
     draw.text((x, y + 30), "0.62-1.61%", font=stat, fill=YELLOW, anchor="ls")
     draw.text((x, y + 74), "mean difference on the ink from the", font=face("Light", 26), fill=MUTED, anchor="ls")
     draw.text((x, y + 106), "HD atlases they were drawn from, per font", font=face("Light", 26), fill=MUTED,
               anchor="ls")
+    # Measured for 1.0's Windows-1252 letters (fonts/README.md section 3); the letters
+    # added in 1.1 were checked another way (section 2a), so the figure says which it covers.
+    draw.text((x, y + 138), "(the Windows-1252 letters)", font=face("Light", 26), fill=MUTED, anchor="ls")
     footer(canvas, "Both outlines exactly as they are in the files, 1000 units to the em.")
     return canvas.convert("RGB")
 
 
 def make_characters():
     canvas = ground()
-    header(canvas, "218 CHARACTERS")
+    k = Kerning("Dialogue")
+    header(canvas, f"{len(k.cmap)} CHARACTERS")
     box = (60, 160, W - 60, H - 86)
     panel(canvas, box)
     draw = ImageDraw.Draw(canvas)
-    k = Kerning("Dialogue")
     codes = [c for c in sorted(k.cmap) if c not in (0x20, 0xA0)]
-    cols = 26
+    # 1.1 (2026-12-08): 467 drawn characters, every code page a KOTOR edition uses, where
+    # 1.0 had 216 in 26 columns at 46 px. 36 columns of 13 rows keep each cell about as
+    # tall as it is wide.
+    cols = 36
     rows = -(-len(codes) // cols)
     cw = (box[2] - box[0] - 60) / cols
-    ch = (box[3] - box[1] - 140) / rows
-    font = face("Dialogue", 46)
+    ch = (box[3] - box[1] - 120) / rows
+    font = face("Dialogue", 34)
     glyphs = k.font.getGlyphSet()
+
+    def colour_of(c):
+        if 0x0370 <= c <= 0x03FF or 0x0400 <= c <= 0x04FF:
+            return BLUE   # Greek and Cyrillic
+        return YELLOW if chr(c).isalpha() and c > 0x7F else WHITE
+
     for i, c in enumerate(codes):
         r, q = divmod(i, cols)
         cx = box[0] + 30 + q * cw + cw / 2
-        cy = box[1] + 30 + r * ch + ch / 2
-        draw.rectangle([cx - cw / 2 + 3, cy - ch / 2 + 3, cx + cw / 2 - 3, cy + ch / 2 - 3], outline=RULE, width=1)
-        colour = YELLOW if chr(c).isalpha() and c > 0x7F else WHITE
-        # Centred by the ink, on the baseline: a few of Dialogue's advances are the game's
-        # own wide cells (], the left single quote and guillemet, 1684 units), so centring
-        # by advance would push their ink aside.
+        cy = box[1] + 24 + r * ch + ch / 2
+        draw.rectangle([cx - cw / 2 + 2, cy - ch / 2 + 2, cx + cw / 2 - 2, cy + ch / 2 - 2], outline=RULE, width=1)
+        # Centred by the ink, on the baseline: centring by advance would push aside the ink
+        # of a character whose advance is far from its ink.
         # The ink's extent from the outline itself: Pillow's text box reaches to the advance.
         bounds = BoundsPen(glyphs)
         glyphs[k.glyph(chr(c))].draw(bounds)
         left, _, right, _ = (v * font.size / k.upm for v in bounds.bounds)
-        draw.text((cx - (left + right) / 2, cy + 16), chr(c), font=font, fill=colour, anchor="ls")
-    y = box[3] - 50
+        draw.text((cx - (left + right) / 2, cy + 12), chr(c), font=font, fill=colour_of(c), anchor="ls")
+    y = box[3] - 40
+    note = face("Light", 30)
     draw.text((box[0] + 34, y), f"Dialogue, all {len(codes)} drawn characters (and the two spaces).",
-              font=face("Light", 30), fill=WHITE, anchor="ls")
-    middle(draw, box[2] - 34, y - 10, "Letters beyond A to Z in yellow", face("Light", 30), YELLOW, right=True)
-    footer(canvas, "Windows-1252, the game's own set: English, French, German, Italian, Spanish. Console: 96.")
+              font=note, fill=WHITE, anchor="ls")
+    x = box[2] - 34
+    x -= middle(draw, x, y - 10, "Greek and Cyrillic in blue", note, BLUE, right=True) + 40
+    middle(draw, x, y - 10, "Latin letters beyond A to Z in yellow", note, YELLOW, right=True)
+    footer(canvas, "Windows-1250, 1251, 1252, 1253, 1254 and 1257: every KOTOR edition's letters, in all 11 fonts.")
     return canvas.convert("RGB")
 
 
@@ -549,11 +563,14 @@ def make_kerning():
     draw.line([(nx - 40, box[1] + 60), (nx - 40, box[3] - 60)], fill=RULE, width=1)
     draw.text((nx, ny), f"{min(counts):,}-{max(counts):,}", font=face("MenuLarge", 60), fill=YELLOW, anchor="ls")
     note = face("Light", 28)
+    # Each pair is a pair of kerning classes: a letter with its accented forms (and, since
+    # 1.1, its Cyrillic or Greek twin of the same shape; fonts/tools/kern.py).
     for i, line in enumerate(("letter pairs kerned in each font,", "measured from the outlines:",
-                              "a to z and A to Z with their accented", "forms. Tightening only.", "",
+                              "Latin, Greek and Cyrillic letters,", "each with its accented forms.",
+                              "Tightening only.", "",
                               "Console has none: it is monospaced.", "", "Yellow: each pair's kerning",
                               "in font units, 1000 to the em.")):
-        draw.text((nx, ny + 56 + i * 40), line, font=note, fill=WHITE if i < 4 else MUTED, anchor="ls")
+        draw.text((nx, ny + 56 + i * 40), line, font=note, fill=WHITE if i < 5 else MUTED, anchor="ls")
     footer(canvas, "For programs that kern: browsers, Word, design tools. KOTOR itself does not.")
     return canvas.convert("RGB")
 
