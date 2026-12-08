@@ -164,11 +164,13 @@ section 1). 1.0 ([`fonts-v1.0`](https://github.com/RayesDiyab/KOTOR-KMRP-Font-Co
 
 <img src="fonts/release-kit/press-kit/03-drawn-not-traced.png" alt="Menu's R and Dialogue's g as outlines: straight edges, arcs, points and handles" width="100%">
 
-<img src="fonts/release-kit/press-kit/04-characters.png" alt="Every character of Dialogue, Windows-1252" width="100%">
+<img src="fonts/release-kit/press-kit/04-characters.png" alt="Every character of Dialogue, the six code pages" width="100%">
 
-<img src="fonts/release-kit/press-kit/05-kerning.png" alt="Lines in Dialogue and Menu without and with the fonts' kerning" width="100%">
+<img src="fonts/release-kit/press-kit/05-translations.png" alt="Eleven languages, each name in Menu and a type-specimen sentence in Dialogue, by code page" width="100%">
 
-<img src="fonts/release-kit/press-kit/06-which-font.png" alt="Which font is which game font, and what the game uses it for" width="100%">
+<img src="fonts/release-kit/press-kit/06-kerning.png" alt="Lines in Dialogue and Menu without and with the fonts' kerning" width="100%">
+
+<img src="fonts/release-kit/press-kit/07-which-font.png" alt="Which font is which game font, and what the game uses it for" width="100%">
 
 <img src="fonts/release-kit/KMRP-Original-HD-Fonts-comparison.png" alt="The game's own font textures enlarged beside the HD fonts at the same size" width="100%">
 

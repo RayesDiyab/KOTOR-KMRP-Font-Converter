@@ -11,7 +11,8 @@ which says how it was measured.
 
 ## The pages
 
-Six pages, 1920x1080, in the order to show them, and the comparison picture beside this
+Seven pages, 1920x1080, in the order to show them (six until 2026-12-08, when 1.1 added
+the translations page as 05 and kerning and which font moved to 06 and 07), and the comparison picture beside this
 folder as a seventh.
 
 | File | What |
@@ -20,8 +21,9 @@ folder as a seventh.
 | [`02-the-family.png`](02-the-family.png) | All 11 fonts, one line each, in the game's colour for that kind of text |
 | [`03-drawn-not-traced.png`](03-drawn-not-traced.png) | Menu's R and Dialogue's g as outlines: straight edges blue, arcs yellow, points and handles; how many of each; the 0.62 to 1.61% measured against the HD atlases (1.0's Windows-1252 letters) |
 | [`04-characters.png`](04-characters.png) | Every character of Dialogue (467 drawn, plus the space and the no-break space): Windows-1250, 1251, 1252, 1253, 1254 and 1257; Latin letters beyond A to Z in yellow, Greek and Cyrillic in blue |
-| [`05-kerning.png`](05-kerning.png) | Two lines in Dialogue and Menu without kerning (as the game sets them) and with the fonts' own, each kerned pair's value in font units |
-| [`06-which-font.png`](06-which-font.png) | Which font is which game font, and what the game uses it for |
+| [`05-translations.png`](05-translations.png) | Eleven languages by code page (1250 Polish, Czech, Hungarian; 1251 Russian; 1253 Greek; 1254 Turkish; 1257 Latvian, Lithuanian; 1252 German, French, Spanish): each language's own name in Menu, a traditional type-specimen sentence in Dialogue; the languages new in 1.1 in blue, the 1252 ones grey. No line is the game's text |
+| [`06-kerning.png`](06-kerning.png) | Two lines in Dialogue and Menu without kerning (as the game sets them) and with the fonts' own, each kerned pair's value in font units |
+| [`07-which-font.png`](07-which-font.png) | Which font is which game font, and what the game uses it for |
 | [`../KMRP-Original-HD-Fonts-comparison.png`](../KMRP-Original-HD-Fonts-comparison.png) | The game's own font textures enlarged beside the HD fonts at the same size (made earlier by `make_compare.py`, from the game's fonts) |
 
 ## Press text
@@ -76,7 +78,7 @@ folder as a seventh.
   Font Converter's navy window style.
 - **The outlines on page 3 are the files' own**, read with fontTools and drawn point for
   point; the counts under each glyph are counted from them by the script.
-- **The kerning on page 5 is the files' own**, read from their GPOS tables by the script
+- **The kerning on page 6 is the files' own**, read from their GPOS tables by the script
   and applied by it (the Pillow here has no Raqm, so it sets no kerning itself). The
   pair counts are counted the same way.
 - **No picture of the game's own letters is made here.** The comparison picture is the

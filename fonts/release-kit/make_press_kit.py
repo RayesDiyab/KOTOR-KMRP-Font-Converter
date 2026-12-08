@@ -519,6 +519,68 @@ def make_characters():
     return canvas.convert("RGB")
 
 
+TRANSLATIONS = (   # the language's own name, its code page, a traditional type-specimen line
+    ("Polski", "1250", "Pchnąć w tę łódź jeża lub ośm skrzyń fig."),
+    ("Čeština", "1250", "Příliš žluťoučký kůň úpěl ďábelské ódy."),
+    ("Magyar", "1250", "Árvíztűrő tükörfúrógép."),
+    ("Русский", "1251", "Съешь же ещё этих мягких французских булок, да выпей чаю."),
+    ("Ελληνικά", "1253", "Ξεσκεπάζω την ψυχοφθόρα βδελυγμία."),
+    ("Türkçe", "1254", "Pijamalı hasta yağız şoföre çabucak güvendi."),
+    ("Latviešu", "1257", "Glāžšķūņa rūķīši dzērumā čiepj Baha koncertflīģeļu vākus."),
+    ("Lietuvių", "1257", "Įlinkdama fechtuotojo špaga sublykčiojusi pragręžė apvalų arbūzą."),
+    ("Deutsch", "1252", "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich."),
+    ("Français", "1252", "Voix ambiguë d'un cœur qui, au zéphyr, préfère les jattes de kiwis."),
+    ("Español", "1252", "El veloz murciélago hindú comía feliz cardillo y kiwi."),
+)
+
+
+def make_translations():
+    """Page added 2026-12-08 for 1.1 (the maintainer: "add a new page that basically shows
+    that new translations are now supported"): one row per language, its name in Menu (Bank
+    Gothic, whose Cyrillic and Greek 1.1 designed), its code page, and a traditional
+    type-specimen sentence in Dialogue. No line is the game's own text."""
+    canvas = ground()
+    header(canvas, "TRANSLATIONS")
+    box = (60, 160, W - 60, H - 86)
+    panel(canvas, box)
+    draw = ImageDraw.Draw(canvas)
+    for name, _, line in TRANSLATIONS:   # every letter must be in both fonts
+        for stem, text in (("Menu", name), ("Dialogue", line)):
+            cmap = Kerning(stem).cmap
+            missing = [c for c in text if ord(c) not in cmap]
+            assert not missing, (stem, name, missing)
+    cols = (100, 440, 680)
+    head = face("MenuSmallB", 22)
+    hy = box[1] + 46
+    for x, words in zip(cols, ("LANGUAGE", "CODE PAGE", "SET IN DIALOGUE")):
+        spaced(draw, x, hy, words, head, DIM, 3)
+    x = box[2] - 40
+    x -= spaced(draw, x, hy, "GREY: IN 1.0 TOO", head, MUTED, 3, right=True) + 36
+    spaced(draw, x, hy, "BLUE: NEW IN 1.1", head, BLUE, 3, right=True)
+    top = hy + 20
+    row = (box[3] - top - 14) / len(TRANSLATIONS)
+    room = box[2] - 40 - cols[2]
+    px = 40   # the largest size at which the longest line fits
+    while max(draw.textlength(line, font=face("Dialogue", px)) for _, _, line in TRANSLATIONS) > room:
+        px -= 1
+    sample = face("Dialogue", px)
+    names = face("Menu", 34)
+    pages = face("Console", 30)
+    previous = None
+    for i, (name, page, line) in enumerate(TRANSLATIONS):
+        y0 = top + i * row
+        cy = y0 + row / 2
+        draw.line([(84, y0), (W - 84, y0)], fill=RULE, width=1)
+        colour = BLUE if page != "1252" else MUTED
+        middle(draw, cols[0], cy, name, names, colour)
+        if page != previous:
+            middle(draw, cols[1], cy, page, pages, YELLOW if page != "1252" else MUTED)
+        previous = page
+        middle(draw, cols[2], cy, line, sample, WHITE)
+    footer(canvas, "Every font has the letters of all six code pages a translated KOTOR's text can be in.")
+    return canvas.convert("RGB")
+
+
 KERN_LINES = (   # stem, size, text, colour
     ("Dialogue", 88, "Yavin Tatooine AVATAR", WHITE),
     ("Menu", 76, "WAVE TRAVEL LYRA", BLUE),
@@ -608,8 +670,9 @@ def main():
         "02-the-family": make_family(),
         "03-drawn-not-traced": make_drawn(),
         "04-characters": make_characters(),
-        "05-kerning": make_kerning(),
-        "06-which-font": make_which(),
+        "05-translations": make_translations(),   # since 1.1; kerning and which font were 05 and 06
+        "06-kerning": make_kerning(),
+        "07-which-font": make_which(),
     }
     for name, image in made.items():
         path = OUT / (name + ".png")

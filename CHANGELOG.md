@@ -102,6 +102,12 @@ section 1, where the release's checks are too. Until that day this section was
   with Greek and Cyrillic in blue, the kerning counted again (9,904 to 19,429 class
   pairs a font, 1,657 to 2,258 in 1.0), and the 0.62 to 1.61% labelled as measured on
   the Windows-1252 letters. The zip was made again by `make_zip.py`.
+- 2026-12-08: a press kit page for translations, `05-translations.png`: eleven languages
+  of the six code pages, each name in Menu and a traditional type-specimen sentence in
+  Dialogue (`make_press_kit.py` checks both fonts have every letter). Kerning and which
+  font is which are now pages 06 and 07. The `fonts-v1.1` tag was moved to this commit the
+  same day (it was on `08fad19`, with six pages), so the release holds all seven; the zip
+  is unchanged.
 
 ## [fonts 1.0] - 2026-11-13: KMRP Original HD fonts
 
